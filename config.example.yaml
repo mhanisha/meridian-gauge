@@ -14,8 +14,9 @@ sandbox:
   image: gauge-xarray
   memory: 4g
   cpus: 2
-  user: "1000:1000"
+  user: auto                  # your own (non-root) user id, so the agent can edit the copy
   network: none
+  test_timeout_seconds: 1200  # one full test run during the answer key or grading
 
 # Models the run uses, by name from the list below.
 run_models:

@@ -1,0 +1,1 @@
+Allow `mean` with time dtypes: `mean()` should work on datetime64 and timedelta64 data for DataArray, Dataset and groupby objects, while string variables are still left out of a Dataset mean (issues #5897, #6995, #10217).

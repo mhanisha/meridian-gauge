@@ -1,0 +1,45 @@
+{
+ "task_id": "d9ef1f0f02",
+ "commit": "d9ef1f0f02d1f3a769bb7584a6538ebfb7ee4149",
+ "parent": "cdd769236c8f39fe95e26413b0d5dd3005be1ba2",
+ "test_files": [
+  "xarray/tests/test_assertions.py"
+ ],
+ "hidden_tests": [
+  "xarray/tests/test_assertions.py::test_assert_equal_dataset_check_dim_order",
+  "xarray/tests/test_assertions.py::test_assert_equal_transpose_datatree"
+ ],
+ "keep_passing": [
+  "xarray/tests/test_assertions.py::TestAssertIdenticalXindexes::test_assert_identical_same_xindexes",
+  "xarray/tests/test_assertions.py::TestAssertIdenticalXindexes::test_dataarray_xindex_difference",
+  "xarray/tests/test_assertions.py::TestAssertIdenticalXindexes::test_dataset_xindex_difference",
+  "xarray/tests/test_assertions.py::TestAssertIdenticalXindexes::test_identical_custom_index_with_equals",
+  "xarray/tests/test_assertions.py::TestAssertIdenticalXindexes::test_identical_custom_index_without_equals",
+  "xarray/tests/test_assertions.py::TestAssertIdenticalXindexes::test_identical_index_on_different_coords",
+  "xarray/tests/test_assertions.py::TestAssertIdenticalXindexes::test_identical_mixed_index_types",
+  "xarray/tests/test_assertions.py::TestAssertIdenticalXindexes::test_identical_no_indexes",
+  "xarray/tests/test_assertions.py::TestAssertIdenticalXindexes::test_identical_pandas_multiindex",
+  "xarray/tests/test_assertions.py::test_allclose_regression",
+  "xarray/tests/test_assertions.py::test_assert_allclose[Coordinates]",
+  "xarray/tests/test_assertions.py::test_assert_allclose[DataArray]",
+  "xarray/tests/test_assertions.py::test_assert_allclose[DataArray_with_character_dtype]",
+  "xarray/tests/test_assertions.py::test_assert_allclose[DataTree]",
+  "xarray/tests/test_assertions.py::test_assert_allclose[Dataset]",
+  "xarray/tests/test_assertions.py::test_assert_allclose[Variable]",
+  "xarray/tests/test_assertions.py::test_assert_allclose_equal_transpose[assert_allclose]",
+  "xarray/tests/test_assertions.py::test_assert_allclose_equal_transpose[assert_equal]",
+  "xarray/tests/test_assertions.py::test_assert_duckarray_equal[both",
+  "xarray/tests/test_assertions.py::test_assert_duckarray_equal[first",
+  "xarray/tests/test_assertions.py::test_assert_duckarray_equal[second",
+  "xarray/tests/test_assertions.py::test_assert_duckarray_equal_failing[both",
+  "xarray/tests/test_assertions.py::test_assert_duckarray_equal_failing[first",
+  "xarray/tests/test_assertions.py::test_assert_duckarray_equal_failing[second",
+  "xarray/tests/test_assertions.py::test_assert_equal_no_common_dims",
+  "xarray/tests/test_assertions.py::test_assert_equal_variable_transpose",
+  "xarray/tests/test_assertions.py::test_ensure_warnings_not_elevated[assert_allclose]",
+  "xarray/tests/test_assertions.py::test_ensure_warnings_not_elevated[assert_duckarray_allclose]",
+  "xarray/tests/test_assertions.py::test_ensure_warnings_not_elevated[assert_duckarray_equal]",
+  "xarray/tests/test_assertions.py::test_ensure_warnings_not_elevated[assert_equal]",
+  "xarray/tests/test_assertions.py::test_ensure_warnings_not_elevated[assert_identical]"
+ ]
+}
