@@ -4,6 +4,7 @@
     python -m sandbox check tasks/xarray/b3f5db3728  the done-when checks for one task
     python -m sandbox answer-key tasks/xarray/<id>   build one task's answer key
     python -m sandbox offline-count tasks/xarray/<id>  tests that fail only without internet
+    python -m sandbox smoke tasks/xarray/<id>        the container's safety rules, with the coding agent
     python -m sandbox cleanup                        remove leftover containers and copies
 
 All commands read config.yaml (repo_path, run_dir and the sandbox: section) if it exists.
@@ -128,6 +129,44 @@ def cmd_offline_count(s: Settings, a) -> int:
     return 0
 
 
+def cmd_smoke(s: Settings, a) -> int:
+    """Check the container's rules for real, through the coding agent's own connection:
+    non-root, can edit the copy, git shows no real history, no network, memory capped."""
+    from coding_agent import DockerSandbox
+    task = Task.load(a.task)
+    att = start(task, s, "smoke")
+    results = []
+
+    def check(label, ok, detail=""):
+        results.append(ok)
+        print(f"  {'OK  ' if ok else 'FAIL'} {label}" + (f" ({detail})" if detail else ""))
+
+    try:
+        box = DockerSandbox(att.name)
+        r = box.run("id -u", 30)
+        check("runs as a non-root user", r.exit_code == 0 and r.output.strip() not in ("", "0"), r.output.strip())
+        box.write_file("smoke_check.txt", "written by the agent\n")
+        check("the agent can write files", box.read_file("smoke_check.txt") == "written by the agent\n")
+        r = box.run("git log --oneline | wc -l", 30)
+        check("git shows only the starting commit", r.output.strip().splitlines()[-1:] == ["1"], r.output.strip())
+        r = box.run(f"git cat-file -e {task.commit} && echo FOUND || echo absent", 30)
+        check("the real change is not in the copy's history", "absent" in r.output, r.output.strip())
+        r = box.run("python -c \"import socket; socket.create_connection(('1.1.1.1', 443), timeout=5)\" "
+                    "&& echo CONNECTED || echo blocked", 30)
+        check("no network", "blocked" in r.output and "CONNECTED" not in r.output)
+        r = box.run("python -c \"b = bytearray(6 * 1024**3); print('ALLOCATED')\"", 120)
+        check("memory is capped below 6 GB", "ALLOCATED" not in r.output, f"exit {r.exit_code}")
+        r = box.run("python -m pytest --version", 60)
+        check("tests can run", r.exit_code == 0, r.output.strip().splitlines()[-1] if r.output.strip() else "")
+    finally:
+        stop(att)
+    left = running_containers()
+    check("container removed afterwards", not left)
+    ok = all(results)
+    print(f"\n{'SMOKE TEST PASSED' if ok else 'SMOKE TEST FAILED'}: {sum(results)} of {len(results)} checks")
+    return 0 if ok else 1
+
+
 def cmd_cleanup(s: Settings, a) -> int:
     n = cleanup_all(s)
     print(f"Removed {n} container(s). Left running: {len(running_containers())}")
@@ -139,7 +178,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--config", default="config.yaml")
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("build")
-    for name in ("check", "answer-key", "offline-count"):
+    for name in ("check", "answer-key", "offline-count", "smoke"):
         sp = sub.add_parser(name)
         sp.add_argument("task", help="task folder, e.g. tasks/xarray/b3f5db3728")
         sp.add_argument("--out", help="where to write the results")
@@ -147,7 +186,7 @@ def main(argv: list[str] | None = None) -> int:
     a = p.parse_args(argv)
     s = load_settings(a.config)
     commands = {"build": cmd_build, "check": cmd_check, "answer-key": cmd_answer_key,
-                "offline-count": cmd_offline_count, "cleanup": cmd_cleanup}
+                "offline-count": cmd_offline_count, "smoke": cmd_smoke, "cleanup": cmd_cleanup}
     try:
         return commands[a.cmd](s, a)
     except SandboxError as e:

@@ -362,3 +362,10 @@ def test_real_container_has_no_network(tmp_path):
         assert proc.returncode != 0
     finally:
         subprocess.run(["docker", "rm", "-f", name], capture_output=True)
+
+
+def test_smoke_command_is_available():
+    import sandbox.__main__ as cli
+    with pytest.raises(SystemExit) as e:
+        cli.main(["smoke", "--help"])
+    assert e.value.code == 0

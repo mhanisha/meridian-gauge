@@ -21,6 +21,7 @@ Needs Docker Desktop running, and xarray cloned next to this repo (`repo_path` i
 python -m sandbox build                               # build the image (first time: a few minutes)
 python -m sandbox check tasks/xarray/b3f5db3728       # the done-when checks
 python -m sandbox offline-count tasks/xarray/b3f5db3728   # tests that fail only without internet
+python -m sandbox smoke tasks/xarray/b3f5db3728       # non-root, writable, no history, no network, memory cap
 python -m sandbox cleanup                             # remove anything left after a crash
 ```
 
