@@ -6,11 +6,17 @@ the original repository's history, which contains the real change (the answer). 
 code: the copy is mounted at /work/repo in a container with no network, limited memory and CPUs,
 and a non-root user. The coding agent works in that container through `docker exec`
 (coding_agent/sandbox.py). Grading runs the tests in the same container.
+
+The model can write to the copy's .git folder, and git on this machine would run hooks or
+config commands it finds there. So a clean copy of .git is saved when the attempt starts, outside
+the container's reach, and put back before git runs on this machine again.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import time
@@ -101,6 +107,7 @@ class Attempt:
     tree: Path              # the repository copy on this machine
     settings: Settings
     start_sha: str = ""     # the copy's only commit: the starting code
+    git_backup: Path | None = None  # clean copy of .git, outside the container's reach
     timings: dict = field(default_factory=dict)
 
 
@@ -145,9 +152,10 @@ def start(task: Task, settings: Settings, tag: str) -> Attempt:
     repo = settings.repo_path.resolve()
     if not (repo / ".git").exists():
         raise SandboxError(f"no git repository at {repo} (set repo_path in config.yaml)")
-    name = f"gauge-{task.task_id}-{tag}".replace("/", "-").replace(":", "-")[:60]
+    name = container_name(task.task_id, tag)
     tree = (settings.work_dir / name).resolve()
-    attempt = Attempt(task=task, name=name, tree=tree, settings=settings)
+    attempt = Attempt(task=task, name=name, tree=tree, settings=settings,
+                      git_backup=(settings.work_dir / f"{name}.git-clean").resolve())
     stop(attempt)                                   # leftovers from a crashed earlier run
     tree.mkdir(parents=True)
     try:
@@ -157,12 +165,39 @@ def start(task: Task, settings: Settings, tag: str) -> Attempt:
         _git(tree, "-c", "user.name=gauge", "-c", "user.email=gauge@localhost",
              "commit", "-q", "--no-verify", "-m", "Starting code")
         attempt.start_sha = _git(tree, "rev-parse", "HEAD").stdout.strip()
+        shutil.copytree(tree / ".git", attempt.git_backup, symlinks=True)
         _run(docker_run_args(name, tree, settings), timeout=120)
     except Exception:
         stop(attempt)
         raise
     attempt.timings["start_seconds"] = round(time.monotonic() - t0, 1)
     return attempt
+
+
+def container_name(task_id: str, tag: str) -> str:
+    """A valid, unique Docker name. Long or unusual tags (model names) are cleaned and shortened,
+    with a short hash so two different tags never get the same name."""
+    raw = f"gauge-{task_id}-{tag}"
+    name = re.sub(r"[^a-zA-Z0-9_.-]", "-", raw)
+    if len(name) > 60 or name != raw:
+        name = f"{name[:51]}-{hashlib.sha1(raw.encode()).hexdigest()[:8]}"
+    return name
+
+
+def _remove(path: Path) -> None:
+    if path.is_symlink() or path.is_file():
+        path.unlink(missing_ok=True)
+    elif path.exists():
+        shutil.rmtree(path, ignore_errors=True)
+
+
+def _restore_clean_git(attempt: Attempt) -> None:
+    """Throw away whatever the model did to .git (hooks, config) and put the clean copy back,
+    before git runs on this machine."""
+    if attempt.git_backup is None or not attempt.git_backup.exists():
+        raise SandboxError("the clean copy of .git is missing; cannot safely run git on the copy")
+    _remove(attempt.tree / ".git")
+    shutil.copytree(attempt.git_backup, attempt.tree / ".git", symlinks=True)
 
 
 def _copy_commit(repo: Path, commit: str, dest: Path) -> None:
@@ -180,8 +215,9 @@ def _copy_commit(repo: Path, commit: str, dest: Path) -> None:
 def stop(attempt: Attempt) -> None:
     """Delete the container and the copy of the code. Safe to call more than once."""
     _run(["docker", "rm", "-f", attempt.name], check=False, timeout=120)
-    if attempt.tree.exists():
-        shutil.rmtree(attempt.tree, ignore_errors=True)
+    _remove(attempt.tree)
+    if attempt.git_backup is not None:
+        _remove(attempt.git_backup)
 
 
 def cleanup_all(settings: Settings) -> int:
@@ -192,7 +228,7 @@ def cleanup_all(settings: Settings) -> int:
         _run(["docker", "rm", "-f", *ids], check=False)
     if settings.work_dir.exists():
         for p in settings.work_dir.iterdir():
-            shutil.rmtree(p, ignore_errors=True)
+            _remove(p)
     return len(ids)
 
 
@@ -204,6 +240,7 @@ def running_containers() -> list[str]:
 
 def save_patch(attempt: Attempt) -> str:
     """Everything the model changed, as a diff against the starting commit."""
+    _restore_clean_git(attempt)
     _git(attempt.tree, "add", "-A")
     diff = _git(attempt.tree, "diff", "--cached", "--binary", attempt.start_sha).stdout
     _git(attempt.tree, "reset", "-q", attempt.start_sha)
@@ -213,6 +250,7 @@ def save_patch(attempt: Attempt) -> str:
 def apply_real_change(attempt: Attempt) -> None:
     """Put the original commit's change in place (used to build and check the answer key)."""
     t = attempt.task
+    _restore_clean_git(attempt)
     diff = _git(attempt.settings.repo_path.resolve(), "diff", "--binary", t.parent, t.commit).stdout
     _run(["git", "-C", str(attempt.tree), "apply", "--whitespace=nowarn", "-"], input=diff)
 
@@ -221,6 +259,7 @@ def install_hidden_tests(attempt: Attempt) -> None:
     """Reset the test folder to the starting commit, so edits by the model cannot count, then
     add the hidden tests."""
     t = attempt.task
+    _restore_clean_git(attempt)
     _git(attempt.tree, "checkout", "-q", attempt.start_sha, "--", t.tests_dir)
     _git(attempt.tree, "clean", "-fdq", "--", t.tests_dir)
     _git(attempt.tree, "apply", str(t.tests_patch.resolve()))

@@ -24,6 +24,9 @@ runs them, writes `result.json`, and deletes the container and the copy.
   non-root user. `user: auto` uses your own user id so the agent can edit the copy.
 - **No answer leaks:** each copy is made with `git archive` and gets a one-commit history of its
   own. The model can run git, but cannot see the original history, which holds the real change.
+- **Nothing the model plants in `.git` runs here:** git on this machine would run hooks and
+  config commands it finds in `.git`. A clean copy of `.git` is saved at start, outside the
+  container's reach, and put back before any git command runs on this machine.
 - **Model test edits never count:** before grading, the test folder is reset to the starting code
   and only then are the hidden tests added.
 - **Time limits:** the agent limits each command to 180 seconds. A full test run is limited to

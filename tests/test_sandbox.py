@@ -6,6 +6,7 @@ checks are `python -m sandbox check` and `python -m sandbox smoke`; one test her
 and is skipped when Docker is not running.
 """
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -354,3 +355,49 @@ def test_smoke_command_is_available():
     with pytest.raises(SystemExit) as e:
         cli.main(["smoke", "--help"])
     assert e.value.code == 0
+
+
+def test_model_cannot_make_git_run_commands_on_this_machine(tiny):
+    """A model could plant a git hook or a config command in the copy's .git. Neither may run when
+    the sandbox uses git on this machine to save the patch and add the hidden tests."""
+    task, s, _, tmp = tiny
+    marker_hook, marker_cfg = tmp / "HOOK_RAN", tmp / "CONFIG_RAN"
+    a = sandbox.start(task, s, "x")
+    try:
+        hook = a.tree / ".git" / "hooks" / "post-checkout"
+        hook.parent.mkdir(exist_ok=True)
+        hook.write_text(f"#!/bin/sh\ntouch {marker_hook}\n")
+        hook.chmod(0o755)
+        git(a.tree, "config", "core.fsmonitor", f"touch {marker_cfg}; true")
+        git(a.tree, "config", "core.hooksPath", str(hook.parent))
+        (a.tree / "pkg" / "calc.py").write_text("def add(a, b):\n    return a + b\n")
+        patch = sandbox.save_patch(a)
+        sandbox.install_hidden_tests(a)
+        assert "+    return a + b" in patch
+        assert ".git" not in patch
+    finally:
+        sandbox.stop(a)
+    assert not marker_hook.exists() and not marker_cfg.exists()
+
+
+def test_model_deleting_git_does_not_break_grading(tiny):
+    task, s, _, _ = tiny
+    a = sandbox.start(task, s, "x")
+    try:
+        shutil.rmtree(a.tree / ".git")
+        (a.tree / ".git").symlink_to("/")
+        (a.tree / "pkg" / "calc.py").write_text("def add(a, b):\n    return a + b\n")
+        assert "+    return a + b" in sandbox.save_patch(a)
+    finally:
+        sandbox.stop(a)
+    assert not a.tree.exists() and not a.git_backup.exists()
+
+
+def test_container_names_are_valid_and_unique():
+    a = sb.container_name("b3f5db3728", "inclusionai/ling-3.2-flash:free")
+    b = sb.container_name("b3f5db3728", "inclusionai/ling-3.2-flash:paid")
+    assert a != b and len(a) <= 60 and re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]*", a)
+    long1 = sb.container_name("b3f5db3728", "x" * 80 + "1")
+    long2 = sb.container_name("b3f5db3728", "x" * 80 + "2")
+    assert long1 != long2 and len(long1) <= 60
+    assert sb.container_name("b3f5db3728", "smoke") == "gauge-b3f5db3728-smoke"
