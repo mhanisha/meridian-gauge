@@ -1,90 +1,24 @@
 """How the agent talks to a model.
 
 The loop depends only on the ModelClient interface: one `chat(messages, tools)` method. The
-model gateway (part 2) will provide this. Until it is ready, OpenAICompatibleClient reaches any
-OpenAI-compatible host directly (vLLM, RunPod, OpenRouter, Groq, Hugging Face) so the agent can
-be built and tried now. Swap it for the gateway without touching the loop.
+model gateway (part 2, gateway/) provides this; see gateway/README.md. OpenAICompatibleClient is
+the temporary direct client kept until the agent is switched over.
+
+The reply types and the retry code now live in gateway/ (one copy). They are re-exported here
+so existing imports keep working.
 """
 from __future__ import annotations
 
 import json
-import time
-from dataclasses import dataclass, field
-from typing import Callable, Protocol, TypeVar
+from typing import Callable, Protocol
 
-T = TypeVar("T")
+from gateway.retry import (RETRY_ERROR_NAMES, RETRY_STATUS, call_with_retries, is_daily_quota,
+                           is_retryable, wait_before_retry)
+from gateway.types import EmptyReply, ModelReply, ToolCall
 
-# Errors worth waiting out: rate limits, busy or failing hosts, timeouts, dropped connections.
-RETRY_STATUS = {408, 409, 429, 500, 502, 503, 504}
-RETRY_ERROR_NAMES = {"APIConnectionError", "APITimeoutError", "EmptyReply"}
-
-
-@dataclass
-class ToolCall:
-    id: str
-    name: str
-    arguments: str  # JSON text, exactly as the model sent it
-
-
-@dataclass
-class ModelReply:
-    message: dict  # the assistant message, ready to append to the conversation
-    tool_calls: list[ToolCall] = field(default_factory=list)
-    tokens_in: int = 0
-    tokens_out: int = 0
-    cost_usd: float = 0.0
-    model_served: str = ""
-
-
-class EmptyReply(Exception):
-    """The host answered but sent no reply (some hosts do this when overloaded)."""
-
-
-def is_daily_quota(error: Exception) -> bool:
-    """A daily allowance is used up (OpenRouter: "free-models-per-day"). Waiting minutes will
-    not help; it only resets the next day."""
-    text = str(error).lower()
-    return "per-day" in text or "per day" in text or "daily limit" in text
-
-
-def is_retryable(error: Exception) -> bool:
-    if is_daily_quota(error):
-        return False
-    return (getattr(error, "status_code", None) in RETRY_STATUS
-            or type(error).__name__ in RETRY_ERROR_NAMES)
-
-
-def wait_before_retry(error: Exception, retry: int) -> float:
-    """Seconds to wait before retry number `retry` (1, 2, ...): what the host asks for in its
-    Retry-After header if it says, otherwise 5, 10, 20, 40, then 60 seconds; never over 60."""
-    response = getattr(error, "response", None)
-    try:
-        asked = float(response.headers.get("retry-after"))
-    except (AttributeError, TypeError, ValueError):
-        asked = None
-    wait = asked if asked is not None and asked >= 0 else 5 * 2 ** (retry - 1)
-    return min(wait, 60.0)
-
-
-def call_with_retries(fn: Callable[[], T], max_wait_seconds: float = 300,
-                      sleep: Callable[[float], None] = time.sleep,
-                      on_retry: Callable[[Exception, float], None] | None = None) -> T:
-    """Call fn(); on a rate limit or other temporary host error, wait and try again, until the
-    total waiting would pass max_wait_seconds. Then, or on any other error, raise it."""
-    waited = 0.0
-    retry = 0
-    while True:
-        try:
-            return fn()
-        except Exception as e:
-            retry += 1
-            wait = wait_before_retry(e, retry)
-            if not is_retryable(e) or waited + wait > max_wait_seconds:
-                raise
-            if on_retry:
-                on_retry(e, wait)
-            sleep(wait)
-            waited += wait
+__all__ = ["EmptyReply", "ModelClient", "ModelReply", "OpenAICompatibleClient", "RETRY_ERROR_NAMES",
+           "RETRY_STATUS", "ToolCall", "call_with_retries", "is_daily_quota", "is_retryable",
+           "message_to_json", "wait_before_retry"]
 
 
 class ModelClient(Protocol):

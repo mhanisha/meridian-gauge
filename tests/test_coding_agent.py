@@ -317,13 +317,14 @@ def test_command_line_writes_transcript_and_attempt(tmp_path, monkeypatch):
     monkeypatch.setenv("TEST_KEY", "k")
     built = {}
 
-    def fake_client(**kwargs):
-        built.update(kwargs)
+    def fake_client(name, cfg, api_key, **kwargs):
+        built.update(name=name, base_url=cfg["base_url"], api_key=api_key)
         model = ScriptedModel(reply(call("finish", summary="ok")))
-        model.model_name = kwargs["model_name"]
+        model.model_name = name
         return model
 
-    monkeypatch.setattr(cli, "OpenAICompatibleClient", fake_client)
+    import gateway
+    monkeypatch.setattr(gateway, "GatewayClient", fake_client)   # the agent now gets its client from the gateway
     monkeypatch.setattr(cli, "DockerSandbox", lambda name: FakeSandbox())
     out = tmp_path / "out"
     code = cli.main(["--config", str(tmp_path / "config.yaml"), "--model", "m1",
