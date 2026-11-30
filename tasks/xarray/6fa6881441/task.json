@@ -1,0 +1,14 @@
+{
+ "task_id": "6fa6881441",
+ "commit": "6fa6881441f137b79d6dcf13853a0191aabaaa72",
+ "parent": "8f502b63fc19f191ac9864e5727b9e539b8fd125",
+ "test_files": [
+  "xarray/tests/test_accessor_str.py"
+ ],
+ "hidden_tests": [
+  "xarray/tests/test_accessor_str.py::test_case_insensitive_literal_non_unicode_dtype[StringDType]",
+  "xarray/tests/test_accessor_str.py::test_case_insensitive_literal_non_unicode_dtype[object]",
+  "xarray/tests/test_accessor_str.py::test_replace_literal_case_insensitive[bytes]",
+  "xarray/tests/test_accessor_str.py::test_replace_literal_case_insensitive[str]"
+ ]
+}

@@ -1,0 +1,12 @@
+{
+ "task_id": "219292f5c8",
+ "commit": "219292f5c82dc686a1aa0216621ea525c810ee97",
+ "parent": "78199ecb1d2eb9271b2150c7b33325d4920c890e",
+ "test_files": [
+  "xarray/tests/test_dataset.py"
+ ],
+ "hidden_tests": [
+  "xarray/tests/test_dataset.py::TestDataset::test_dataset_diff_large_n",
+  "xarray/tests/test_dataset.py::TestDataset::test_dataset_diff_n2_label[lower-coords1]"
+ ]
+}

@@ -16,14 +16,15 @@ a pull request before any code is written (see the build guide).
 
 | Folder | Part |
 | --- | --- |
-| `sandbox/` | Sandbox and test runner |
+| `sandbox/` (exists) | Sandbox and test runner |
 | `gateway/` | Model gateway |
 | `coding_agent/` (exists) | Coding agent |
 | `orchestrator/` (exists) | Orchestrator |
 | `task_builder/` | Task builder agent (turns commits into fair tasks) |
 | `reporter/` | Reporter |
 
-Shared by everyone: `examples/` (the file formats parts pass to each other) and `tests/`.
+Shared by everyone: `examples/` (the file formats parts pass to each other), `tasks/` (the
+tasks, one folder each) and `tests/`.
 
 ## Setup
 

@@ -1,0 +1,16 @@
+{
+ "task_id": "98cfee5613",
+ "commit": "98cfee561321413c486204b92dd6d3c1bc80447e",
+ "parent": "dff84af0ad61698718746360abcc574e6c088fc1",
+ "test_files": [
+  "xarray/tests/test_groupby.py"
+ ],
+ "hidden_tests": [
+  "xarray/tests/test_groupby.py::test_datetime_mean[False-False]",
+  "xarray/tests/test_groupby.py::test_datetime_mean[False-True]",
+  "xarray/tests/test_groupby.py::test_groupby_bins_datetime_mean",
+  "xarray/tests/test_groupby.py::test_groupby_bins_mean_time_series",
+  "xarray/tests/test_groupby.py::test_mean_datetime_edge_cases",
+  "xarray/tests/test_groupby.py::test_mean_with_mixed_types"
+ ]
+}

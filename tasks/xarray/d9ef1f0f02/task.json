@@ -1,0 +1,12 @@
+{
+ "task_id": "d9ef1f0f02",
+ "commit": "d9ef1f0f02d1f3a769bb7584a6538ebfb7ee4149",
+ "parent": "cdd769236c8f39fe95e26413b0d5dd3005be1ba2",
+ "test_files": [
+  "xarray/tests/test_assertions.py"
+ ],
+ "hidden_tests": [
+  "xarray/tests/test_assertions.py::test_assert_equal_dataset_check_dim_order",
+  "xarray/tests/test_assertions.py::test_assert_equal_transpose_datatree"
+ ]
+}
