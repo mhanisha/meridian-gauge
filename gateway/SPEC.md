@@ -72,6 +72,54 @@ Done when two hosts work by changing only the model name, and a wrong model name
 - The coding agent's existing tests still pass with the gateway swapped in.
 - No key appears in any log file or in the repository.
 
+## MCP tools (second step, after the core gateway works)
+
+Status: draft, waiting for approval. Nothing here is built yet.
+
+The team has told the sponsor that MCP is in scope, so the gateway also hosts MCP servers, not
+only models. The task builder agent is the first user: it reads commits, pull requests and
+linked issues through MCP tools.
+
+Scope:
+- The gateway runs MCP servers behind the same LiteLLM proxy that serves the models. First
+  server: the GitHub MCP server, **read-only**, so no agent can open issues or push code.
+- The task builder agent can use the GitHub tools. The coding agent gets **no MCP tools**: its
+  five tools stay inside the sandbox, so model-written code never runs outside it.
+- Each agent has its own LiteLLM key. The key decides which MCP tools the agent may use. A
+  request for an MCP tool from a key without that permission is refused, and the MCP server
+  receives no call.
+- Every MCP tool call is logged to `gateway_calls.jsonl`, next to the model calls, as one line
+  with `type: "mcp_tool"`, the agent, the tool, the time and whether it was allowed. Tool
+  arguments and results are not logged in full, and no key or token ever appears in the log.
+- The GitHub token is read from `.env` (name in the config), like the model keys.
+
+New or changed files: `config.yaml` gets an optional `mcp_servers:` list and an optional
+`agent_keys:` list (agent name, key name in `.env`, allowed servers); the generated LiteLLM
+config carries both. `gateway/mcp.py` holds the small client the task builder calls, and
+`tests/test_gateway_mcp.py` holds the tests.
+
+Done when:
+- The task builder can list a commit's pull request through the gateway's MCP tool.
+- A request from a coding-agent key that asks for an MCP tool is refused.
+- Every MCP tool call appears in the gateway log.
+
+How I will test it:
+- A tiny fake MCP server with one tool, `get_pull_request`, that returns a canned pull request
+  (no internet). Allowed tool: the task builder key gets the canned pull request. Blocked agent:
+  a coding-agent key is refused and the fake server receives no call. Logging: every call leaves
+  one line in `gateway_calls.jsonl` with the agent, the tool and the time.
+- Live check on GitHub with a token: ask for the pull request of xarray commit b3f5db3728,
+  "Use `._data` in `Variable._replace` (#10969)". The gateway should return pull request #10969
+  from pydata/xarray.
+- Read-only check: confirm the GitHub MCP server is set up with read-only permissions.
+
+Questions for the team:
+7. **Config format.** Is it OK to add `mcp_servers:` and `agent_keys:` to `config.yaml`? It
+   changes a shared format, so the orchestrator owner should approve.
+8. **Agent names.** What names do the orchestrator and the task builder use for their agents in
+   the log (for example `task_builder`, `coding_agent`)?
+9. **GitHub token.** Who creates the read-only token, and does it need access beyond public repositories?
+
 ## Open questions for the team
 
 1. **Model-name check.** Hosts often return a slightly different name than the one sent
