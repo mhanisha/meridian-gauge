@@ -228,7 +228,9 @@ def install_hidden_tests(attempt: Attempt) -> None:
 
 def run_tests(attempt: Attempt, log_path: Path | None = None) -> report.Report:
     s = attempt.settings
-    cmd = (f"cd {REPO_IN_CONTAINER} && timeout --kill-after=10 {s.test_timeout_seconds} "
+    # CI=1 and a wide COLUMNS stop pytest from cutting failure messages short; the wording score
+    # needs the whole message.
+    cmd = (f"cd {REPO_IN_CONTAINER} && CI=1 COLUMNS=1000 timeout --kill-after=10 {s.test_timeout_seconds} "
            f"python -m pytest -p no:cacheprovider -q -rA --tb=short -o addopts= "
            + " ".join(attempt.task.run_files))
     t0 = time.monotonic()

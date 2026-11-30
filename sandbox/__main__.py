@@ -129,18 +129,44 @@ def cmd_offline_count(s: Settings, a) -> int:
     return 0
 
 
+WORDING_TESTS = """\
+import warnings
+import pytest
+
+
+def test_raises_wording():
+    with pytest.raises(ValueError, match="expected text"):
+        raise ValueError("different text")
+
+
+def test_warns_wording():
+    with pytest.warns(UserWarning, match="expected text"):
+        warnings.warn("different text", UserWarning)
+
+
+def test_real_failure():
+    assert 1 == 2
+"""
+
+
 def cmd_smoke(s: Settings, a) -> int:
-    """Check the container's rules for real, through the coding agent's own connection:
-    non-root, can edit the copy, git shows no real history, no network, memory capped."""
+    """Check the container's rules for real, through the coding agent's own connection, plus
+    timeouts, wording detection, two attempts at once, and cleanup after Ctrl+C."""
+    import os
+    import signal
+    import subprocess
+    import tempfile
+    from dataclasses import replace
     from coding_agent import DockerSandbox
     task = Task.load(a.task)
-    att = start(task, s, "smoke")
     results = []
 
     def check(label, ok, detail=""):
-        results.append(ok)
+        results.append(bool(ok))
         print(f"  {'OK  ' if ok else 'FAIL'} {label}" + (f" ({detail})" if detail else ""))
 
+    print("The container's rules")
+    att = start(task, s, "smoke")
     try:
         box = DockerSandbox(att.name)
         r = box.run("id -u", 30)
@@ -158,10 +184,78 @@ def cmd_smoke(s: Settings, a) -> int:
         check("memory is capped below 6 GB", "ALLOCATED" not in r.output, f"exit {r.exit_code}")
         r = box.run("python -m pytest --version", 60)
         check("tests can run", r.exit_code == 0, r.output.strip().splitlines()[-1] if r.output.strip() else "")
+
+        info = subprocess.run(["docker", "inspect", "-f",
+                               "{{.HostConfig.NanoCpus}} {{.HostConfig.Memory}} {{.HostConfig.MemorySwap}} "
+                               "{{.HostConfig.PidsLimit}} {{.HostConfig.NetworkMode}}", att.name],
+                              capture_output=True, text=True).stdout.split()
+        check("Docker reports the limits (2 CPUs, 4 GB, no swap, 1024 processes, no network)",
+              info == ["2000000000", str(4 * 1024**3), str(4 * 1024**3), "1024", "none"], " ".join(info))
+
+        print("Wording detection on real pytest output")
+        box.write_file("test_smoke_wording.py", WORDING_TESTS)
+        r = box.run("cp test_smoke_wording.py /tmp/ && cd /tmp && CI=1 COLUMNS=1000 "
+                    "python -m pytest -p no:cacheprovider -q -rA -o addopts= test_smoke_wording.py", 120)
+        rep = report.parse(r.output)
+        get = lambda name: rep.tests.get(f"test_smoke_wording.py::{name}")
+        check("pytest.raises with different message text counts as wording", report.is_wording_only(get("test_raises_wording")),
+              get("test_raises_wording").message if get("test_raises_wording") else "not found")
+        check("pytest.warns with different message text counts as wording", report.is_wording_only(get("test_warns_wording")),
+              get("test_warns_wording").message[:80] if get("test_warns_wording") else "not found")
+        check("a real assertion failure does not", get("test_real_failure") is not None
+              and get("test_real_failure").status == "FAILED" and not report.is_wording_only(get("test_real_failure")))
     finally:
         stop(att)
+
+    print("Timeout")
+    att = start(task, replace(s, test_timeout_seconds=3), "smoke-timeout")
+    try:
+        rep = run_tests(att)
+        res = report.grade(rep, ["x::y"], [], task.full_id, "smoke")
+        check("a test run over the limit is stopped and recorded",
+              rep.timed_out and "the tests did not finish in time" in res["runtime_errors"]
+              and not res["solved_strict"], f"stopped after {att.timings.get('test_seconds')}s")
+    finally:
+        stop(att)
+
+    print("Two attempts at once")
+    one, two = start(task, s, "smoke-par1"), None
+    try:
+        two = start(task, s, "smoke-par2")
+        names = set(running_containers())
+        check("two containers and two separate copies", len(names) >= 2 and one.tree != two.tree
+              and one.tree.exists() and two.tree.exists())
+        DockerSandbox(one.name).write_file("only_in_one.txt", "1")
+        check("a change in one attempt does not appear in the other",
+              not (two.tree / "only_in_one.txt").exists())
+    finally:
+        stop(one)
+        if two:
+            stop(two)
+
+    print("Cleanup after Ctrl+C")
+    with tempfile.TemporaryDirectory() as tmp:
+        proc = subprocess.Popen([sys.executable, "-m", "sandbox", "--config", a.config, "check", str(task.folder),
+                                 "--out", tmp], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        had = False
+        for _ in range(120):               # wait until the check has a container running
+            if running_containers():
+                had = True
+                break
+            time.sleep(0.5)
+        time.sleep(2)
+        os.kill(proc.pid, signal.SIGINT)
+        try:
+            proc.wait(timeout=180)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+        left = running_containers()
+        copies = [p for p in s.work_dir.iterdir()] if s.work_dir.exists() else []
+        check("interrupting a run leaves no containers or copies", had and not left and not copies,
+              f"running before: {had}, after: {len(left)} containers, {len(copies)} copies")
+
     left = running_containers()
-    check("container removed afterwards", not left)
+    check("nothing left running at the end", not left)
     ok = all(results)
     print(f"\n{'SMOKE TEST PASSED' if ok else 'SMOKE TEST FAILED'}: {sum(results)} of {len(results)} checks")
     return 0 if ok else 1
