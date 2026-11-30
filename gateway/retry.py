@@ -7,9 +7,11 @@ from typing import Callable, TypeVar
 
 T = TypeVar("T")
 
-# Errors worth waiting out: rate limits, busy or failing hosts, timeouts, dropped connections.
+# Errors worth waiting out: rate limits, busy or failing hosts, dropped connections, empty replies.
+# A request that timed out on our side is NOT retried (APITimeoutError): on a paid host it may
+# already have been charged, so a retry could bill twice (decision recorded in SPEC.md).
 RETRY_STATUS = {408, 409, 429, 500, 502, 503, 504}
-RETRY_ERROR_NAMES = {"APIConnectionError", "APITimeoutError", "EmptyReply"}
+RETRY_ERROR_NAMES = {"APIConnectionError", "EmptyReply"}
 
 
 def is_daily_quota(error: Exception) -> bool:

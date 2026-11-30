@@ -24,12 +24,9 @@ def make_litellm_config(config: dict) -> dict:
     for name, cfg in (config.get("models") or {}).items():
         model_id = cfg.get("model", name)
         params: dict = {}
-        if cfg.get("provider") == "anthropic":
-            params["model"] = f"anthropic/{model_id}"
-        else:
-            params["model"] = f"openai/{model_id}"          # any OpenAI-compatible host
-            if cfg.get("base_url"):
-                params["api_base"] = cfg["base_url"]
+        params["model"] = f"openai/{model_id}"              # any OpenAI-compatible host
+        if cfg.get("base_url"):
+            params["api_base"] = cfg["base_url"]
         if cfg.get("api_key_env"):
             params["api_key"] = f"os.environ/{cfg['api_key_env']}"   # a reference, not the key
         if cfg.get("temperature") is not None:

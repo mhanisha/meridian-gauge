@@ -33,7 +33,6 @@ models:
 # Optional (gateway/README.md). `model:` is the id the host uses, if it differs from the name above:
 #   qwen3.8-27b:
 #     model: qwen/qwen3.8-27b
-# `provider: anthropic` marks a Claude model (LiteLLM handles it; see gateway/litellm_config.py).
 #
 # Optional: send every call through the LiteLLM proxy instead of calling each host directly.
 # Generate the proxy's config from this file: python -m gateway.litellm_config config.yaml > litellm_config.yaml

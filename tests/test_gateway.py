@@ -174,6 +174,39 @@ def test_an_empty_reply_is_retried():
     assert c.chat(MESSAGES, []).tokens_in == 100
 
 
+class APITimeoutError(Exception):
+    """Stands in for openai.APITimeoutError (the retry code goes by the class name)."""
+
+
+class APIConnectionError(Exception):
+    """Stands in for openai.APIConnectionError."""
+
+
+def test_a_timeout_is_not_retried_because_a_paid_host_may_have_charged_for_it():
+    waits = []
+    c = Gateway(CONFIG).get_client("qwen3.8-27b", sleep=waits.append, make_openai=factory(
+        [APITimeoutError("Request timed out."), reply(model="qwen3.8-27b")]))
+    with pytest.raises(HostError, match="APITimeoutError"):
+        c.chat(MESSAGES, [])
+    assert waits == []                                   # no retry, so no second charge
+
+
+def test_a_dropped_connection_is_still_retried():
+    waits = []
+    c = Gateway(CONFIG).get_client("qwen3.8-27b", sleep=waits.append, make_openai=factory(
+        [APIConnectionError("Connection error."), reply(model="qwen3.8-27b")]))
+    assert c.chat(MESSAGES, []).tokens_in == 100 and waits == [5]
+
+
+def test_the_old_direct_client_is_gone_from_the_coding_agent():
+    import coding_agent
+    import coding_agent.model_client as model_client
+    assert not hasattr(coding_agent, "OpenAICompatibleClient")
+    assert not hasattr(model_client, "OpenAICompatibleClient")
+    assert "OpenAICompatibleClient" not in coding_agent.__all__
+    assert "OpenAICompatibleClient" not in model_client.__all__
+
+
 def test_a_daily_quota_is_not_retried():
     waits = []
     c = Gateway(CONFIG).get_client("gemma", sleep=waits.append, make_openai=factory(
@@ -354,10 +387,3 @@ def test_the_litellm_config_is_generated_from_config_yaml_without_any_keys(monke
     assert "api_key" not in entries["local"]
     assert out["general_settings"]["master_key"] == "os.environ/LITELLM_KEY"
     assert "FAKE-groq-key" not in json.dumps(out)
-
-
-def test_an_anthropic_model_is_passed_to_litellm_natively():
-    cfg = {"models": {"claude": {"provider": "anthropic", "model": "claude-opus-5-5",
-                                 "api_key_env": "ANTHROPIC_API_KEY"}}}
-    p = make_litellm_config(cfg)["model_list"][0]["litellm_params"]
-    assert p["model"] == "anthropic/claude-opus-5-5" and "api_base" not in p

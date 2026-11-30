@@ -39,9 +39,12 @@ subtracts it from its time limit).
 
 ## Going through LiteLLM
 
+**Proxy mode needs the `litellm` package** (`pip install 'litellm[proxy]'`). It is not in
+`requirements.txt`, because direct mode and the tests do not need it.
+
 1. Generate the proxy's config from `config.yaml` (the model list stays in one place):
    `python -m gateway.litellm_config config.yaml > litellm_config.yaml`
-2. Start the proxy: `litellm --config litellm_config.yaml --port 4000` (`pip install 'litellm[proxy]'`).
+2. Start the proxy: `litellm --config litellm_config.yaml --port 4000` 
    Host keys come from `.env`; the proxy reads them from the environment.
 3. Add to `config.yaml`:
    ```yaml
@@ -50,8 +53,6 @@ subtracts it from its time limit).
      api_key_env: LITELLM_MASTER_KEY
    ```
    Every call now goes to the proxy with that one key. Remove the section to call hosts directly.
-
-Claude models: set `provider: anthropic` and `model: claude-...` on the model; LiteLLM handles it.
 
 ## Errors
 
