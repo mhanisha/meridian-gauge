@@ -1,0 +1,16 @@
+{
+ "task_id": "04c85cc919",
+ "commit": "04c85cc919394e5e9d92a5a409818ca6a4bddd9f",
+ "parent": "d6f0f59e0b9fc7bfddcfb805d1979271fc87c0a0",
+ "test_files": [
+  "xarray/tests/test_interp.py"
+ ],
+ "hidden_tests": [
+  "xarray/tests/test_interp.py::test_interp_sorted_coords_skip_sortby[False-cubic]",
+  "xarray/tests/test_interp.py::test_interp_sorted_coords_skip_sortby[False-linear]",
+  "xarray/tests/test_interp.py::test_interp_sorted_coords_skip_sortby[False-nearest]",
+  "xarray/tests/test_interp.py::test_interp_sorted_coords_skip_sortby[True-cubic]",
+  "xarray/tests/test_interp.py::test_interp_sorted_coords_skip_sortby[True-linear]",
+  "xarray/tests/test_interp.py::test_interp_sorted_coords_skip_sortby[True-nearest]"
+ ]
+}

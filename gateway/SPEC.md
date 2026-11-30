@@ -70,22 +70,65 @@ Done when two hosts work by changing only the model name, and a wrong model name
 - The coding agent's existing tests still pass with the gateway swapped in.
 - No key appears in any log file or in the repository.
 
-## Decisions and open questions
+## MCP tools (second step, after the core gateway works)
 
-| # | Question | Decision |
-| --- | --- | --- |
-| 1 | Model-name check | Optional `model:` field in `config.yaml`, as built. The reply is accepted if its name matches after lowercasing and removing the provider prefix. |
-| 2 | Who writes the call log | The gateway writes `gateway_calls.jsonl` itself, as built. |
-| 3 | GPU cost | Not the gateway's job: the orchestrator works it out from the attempt's minutes. |
-| 4 | Retry code | Moved into `gateway/` and shared with the coding agent, as built. |
-| 5 | Claude API | Dropped for now (team decision). Nothing for it is in the code. |
-| 6 | Hosts to support first | **Still open:** waiting on the team's choice. OpenRouter and Groq are tested. Hugging Face's free tier returned 402 for us. |
+Status: draft, waiting for approval. Nothing here is built yet.
 
-### Retrying timeouts
+The team has told the sponsor that MCP is in scope, so the gateway also hosts MCP servers, not
+only models. The task builder agent is the first user: it reads commits, pull requests and
+linked issues through MCP tools.
 
-Decision: **do not retry a request that timed out.** On a paid host the timed-out request may
-already have been charged, so a retry could bill twice. The cost is that an attempt can end early on
-a slow host; raise `request_timeout` for such a host instead. Rate limits (429), busy hosts (5xx),
-dropped connections and empty replies are still waited out and retried, because the host did not
-do the work in those cases. To switch to retrying timeouts, add `APITimeoutError` back to
-`RETRY_ERROR_NAMES` in `gateway/retry.py`.
+Scope:
+- The gateway runs MCP servers behind the same LiteLLM proxy that serves the models. First
+  server: the GitHub MCP server, **read-only**, so no agent can open issues or push code.
+- The task builder agent can use the GitHub tools. The coding agent gets **no MCP tools**: its
+  five tools stay inside the sandbox, so model-written code never runs outside it.
+- Each agent has its own LiteLLM key. The key decides which MCP tools the agent may use. A
+  request for an MCP tool from a key without that permission is refused, and the MCP server
+  receives no call.
+- Every MCP tool call is logged to `gateway_calls.jsonl`, next to the model calls, as one line
+  with `type: "mcp_tool"`, the agent, the tool, the time and whether it was allowed. Tool
+  arguments and results are not logged in full, and no key or token ever appears in the log.
+- The GitHub token is read from `.env` (name in the config), like the model keys.
+
+New or changed files: `config.yaml` gets an optional `mcp_servers:` list and an optional
+`agent_keys:` list (agent name, key name in `.env`, allowed servers); the generated LiteLLM
+config carries both. `gateway/mcp.py` holds the small client the task builder calls, and
+`tests/test_gateway_mcp.py` holds the tests.
+
+Done when:
+- The task builder can list a commit's pull request through the gateway's MCP tool.
+- A request from a coding-agent key that asks for an MCP tool is refused.
+- Every MCP tool call appears in the gateway log.
+
+How I will test it:
+- A tiny fake MCP server with one tool, `get_pull_request`, that returns a canned pull request
+  (no internet). Allowed tool: the task builder key gets the canned pull request. Blocked agent:
+  a coding-agent key is refused and the fake server receives no call. Logging: every call leaves
+  one line in `gateway_calls.jsonl` with the agent, the tool and the time.
+- Live check on GitHub with a token: ask for the pull request of xarray commit b3f5db3728,
+  "Use `._data` in `Variable._replace` (#10969)". The gateway should return pull request #10969
+  from pydata/xarray.
+- Read-only check: confirm the GitHub MCP server is set up with read-only permissions.
+
+Questions for the team:
+7. **Config format.** Is it OK to add `mcp_servers:` and `agent_keys:` to `config.yaml`? It
+   changes a shared format, so the orchestrator owner should approve.
+8. **Agent names.** What names do the orchestrator and the task builder use for their agents in
+   the log (for example `task_builder`, `coding_agent`)?
+9. **GitHub token.** Who creates the read-only token, and does it need access beyond public repositories?
+
+## Open questions for the team
+
+1. **Model-name check.** Hosts often return a slightly different name than the one sent
+   (for example a provider prefix or a version suffix). Proposal: add an optional `model:` field
+   to each model in `config.yaml` (the host's id; defaults to the config key), and accept the reply if
+   the served name equals it after lowercasing and removing the provider prefix. Is a config format change OK?
+2. **Call log.** Should the gateway write `gateway_calls.jsonl` itself, or only return the data
+   and let the orchestrator write it? The README says parts exchange files in the run folder.
+3. **GPU cost.** `attempt.json` has `gpu_hours`. Should the orchestrator compute it from the
+   attempt's minutes, or should the gateway track it?
+4. **Reuse.** Keerthana's retry code in `coding_agent/model_client.py` already works and is tested. Move
+   it into `gateway/` and have the agent import it, or copy it?
+5. **Claude API.** Who holds the key and the budget for the last adapter?
+6. **Hosts.** Which hosts must work first? Hugging Face's free tier returned 402 for us.

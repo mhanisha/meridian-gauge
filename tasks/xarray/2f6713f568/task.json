@@ -1,0 +1,35 @@
+{
+ "task_id": "2f6713f568",
+ "commit": "2f6713f5685e17e718bf2d6c736e9e37e9bbaf01",
+ "parent": "d3070e7021e825dddcdb232e63624c5603a29e2e",
+ "test_files": [
+  "xarray/tests/test_rolling.py"
+ ],
+ "hidden_tests": [
+  "xarray/tests/test_rolling.py::TestDataArrayRolling::test_rolling_bottleneck_dask_dtype_matches_numpy[bool-False-argmax]",
+  "xarray/tests/test_rolling.py::TestDataArrayRolling::test_rolling_bottleneck_dask_dtype_matches_numpy[bool-False-argmin]",
+  "xarray/tests/test_rolling.py::TestDataArrayRolling::test_rolling_bottleneck_dask_dtype_matches_numpy[bool-False-max]",
+  "xarray/tests/test_rolling.py::TestDataArrayRolling::test_rolling_bottleneck_dask_dtype_matches_numpy[bool-False-mean]",
+  "xarray/tests/test_rolling.py::TestDataArrayRolling::test_rolling_bottleneck_dask_dtype_matches_numpy[bool-False-median]",
+  "xarray/tests/test_rolling.py::TestDataArrayRolling::test_rolling_bottleneck_dask_dtype_matches_numpy[bool-False-min]",
+  "xarray/tests/test_rolling.py::TestDataArrayRolling::test_rolling_bottleneck_dask_dtype_matches_numpy[bool-False-std]",
+  "xarray/tests/test_rolling.py::TestDataArrayRolling::test_rolling_bottleneck_dask_dtype_matches_numpy[bool-False-sum]",
+  "xarray/tests/test_rolling.py::TestDataArrayRolling::test_rolling_bottleneck_dask_dtype_matches_numpy[bool-False-var]",
+  "xarray/tests/test_rolling.py::TestDataArrayRolling::test_rolling_bottleneck_dask_dtype_matches_numpy[bool-True-argmax]",
+  "xarray/tests/test_rolling.py::TestDataArrayRolling::test_rolling_bottleneck_dask_dtype_matches_numpy[bool-True-argmin]",
+  "xarray/tests/test_rolling.py::TestDataArrayRolling::test_rolling_bottleneck_dask_dtype_matches_numpy[bool-True-max]",
+  "xarray/tests/test_rolling.py::TestDataArrayRolling::test_rolling_bottleneck_dask_dtype_matches_numpy[bool-True-mean]",
+  "xarray/tests/test_rolling.py::TestDataArrayRolling::test_rolling_bottleneck_dask_dtype_matches_numpy[bool-True-min]",
+  "xarray/tests/test_rolling.py::TestDataArrayRolling::test_rolling_bottleneck_dask_dtype_matches_numpy[bool-True-sum]",
+  "xarray/tests/test_rolling.py::TestDataArrayRolling::test_rolling_bottleneck_dask_dtype_matches_numpy[bool-True-var]",
+  "xarray/tests/test_rolling.py::TestDataArrayRolling::test_rolling_bottleneck_dask_dtype_matches_numpy[int8-False-argmax]",
+  "xarray/tests/test_rolling.py::TestDataArrayRolling::test_rolling_bottleneck_dask_dtype_matches_numpy[int8-False-argmin]",
+  "xarray/tests/test_rolling.py::TestDataArrayRolling::test_rolling_bottleneck_dask_dtype_matches_numpy[int8-False-max]",
+  "xarray/tests/test_rolling.py::TestDataArrayRolling::test_rolling_bottleneck_dask_dtype_matches_numpy[int8-False-mean]",
+  "xarray/tests/test_rolling.py::TestDataArrayRolling::test_rolling_bottleneck_dask_dtype_matches_numpy[int8-False-median]",
+  "xarray/tests/test_rolling.py::TestDataArrayRolling::test_rolling_bottleneck_dask_dtype_matches_numpy[int8-False-min]",
+  "xarray/tests/test_rolling.py::TestDataArrayRolling::test_rolling_bottleneck_dask_dtype_matches_numpy[int8-False-std]",
+  "xarray/tests/test_rolling.py::TestDataArrayRolling::test_rolling_bottleneck_dask_dtype_matches_numpy[int8-False-sum]",
+  "xarray/tests/test_rolling.py::TestDataArrayRolling::test_rolling_bottleneck_dask_dtype_matches_numpy[int8-False-var]"
+ ]
+}

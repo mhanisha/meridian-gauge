@@ -1,0 +1,20 @@
+{
+ "task_id": "ac29443644",
+ "commit": "ac2944364494d2088f800744c08e43f3f4dc4ea3",
+ "parent": "935d787b95c8921d7a3119680e421f69c0a40fa5",
+ "test_files": [
+  "xarray/tests/test_accessor_str.py"
+ ],
+ "hidden_tests": [
+  "xarray/tests/test_accessor_str.py::test_format_object_dtype",
+  "xarray/tests/test_accessor_str.py::test_object_dtype[center-kwargs0]",
+  "xarray/tests/test_accessor_str.py::test_object_dtype[ljust-kwargs1]",
+  "xarray/tests/test_accessor_str.py::test_object_dtype[pad-kwargs4]",
+  "xarray/tests/test_accessor_str.py::test_object_dtype[partition-kwargs7]",
+  "xarray/tests/test_accessor_str.py::test_object_dtype[rjust-kwargs2]",
+  "xarray/tests/test_accessor_str.py::test_object_dtype[rpartition-kwargs8]",
+  "xarray/tests/test_accessor_str.py::test_object_dtype[rsplit-kwargs6]",
+  "xarray/tests/test_accessor_str.py::test_object_dtype[split-kwargs5]",
+  "xarray/tests/test_accessor_str.py::test_object_dtype[zfill-kwargs3]"
+ ]
+}

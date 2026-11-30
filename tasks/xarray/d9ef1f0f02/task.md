@@ -1,0 +1,1 @@
+`xarray.testing.assert_equal` with `check_dim_order=False` fails when comparing Datasets that contain variables with different dimension orders. It even fails when comparing a Dataset to itself. Fix it. Dimension names only need to be hashable, not sortable (issue #10704).

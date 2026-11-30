@@ -1,0 +1,13 @@
+{
+ "task_id": "7cd0f184dc",
+ "commit": "7cd0f184dc58cf7096a3de82d0e0c8d17a6ecaf0",
+ "parent": "83352225282987fa1dc56e77f3bb4ccf51f8acab",
+ "test_files": [
+  "xarray/tests/test_missing.py"
+ ],
+ "hidden_tests": [
+  "xarray/tests/test_missing.py::test_interpolate_dask_expected_dtype[complex64-linear]",
+  "xarray/tests/test_missing.py::test_interpolate_dask_expected_dtype[float32-linear]",
+  "xarray/tests/test_missing.py::test_interpolate_dask_expected_dtype[float32-slinear]"
+ ]
+}

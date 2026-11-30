@@ -1,0 +1,61 @@
+diff --git a/xarray/tests/__init__.py b/xarray/tests/__init__.py
+index eb3550ff..4adbb63c 100644
+--- a/xarray/tests/__init__.py
++++ b/xarray/tests/__init__.py
+@@ -31,6 +31,7 @@ from xarray.tests.arrays import (  # noqa: F401
+     DuckArrayWrapper,
+     FirstElementAccessibleArray,
+     InaccessibleArray,
++    IndexableArray,
+     UnexpectedDataAccess,
+ )
+ 
+diff --git a/xarray/tests/arrays.py b/xarray/tests/arrays.py
+index d136d4fe..c2e40857 100644
+--- a/xarray/tests/arrays.py
++++ b/xarray/tests/arrays.py
+@@ -41,6 +41,16 @@ class FirstElementAccessibleArray(InaccessibleArray):
+         return self.array[tuple_idxr]
+ 
+ 
++class IndexableArray(InaccessibleArray):
++    """An InaccessibleArray subclass that supports indexing."""
++
++    def __getitem__(self, key):
++        return type(self)(self.array[key])
++
++    def transpose(self, axes):
++        return type(self)(self.array.transpose(axes))
++
++
+ class DuckArrayWrapper(utils.NDArrayMixin):
+     """Array-like that prevents casting to array.
+     Modeled after cupy."""
+diff --git a/xarray/tests/test_variable.py b/xarray/tests/test_variable.py
+index f66dd4da..22f61d92 100644
+--- a/xarray/tests/test_variable.py
++++ b/xarray/tests/test_variable.py
+@@ -32,6 +32,7 @@ from xarray.core.utils import NDArrayMixin
+ from xarray.core.variable import as_compatible_data, as_variable
+ from xarray.namedarray.pycompat import array_type
+ from xarray.tests import (
++    IndexableArray,
+     assert_allclose,
+     assert_array_equal,
+     assert_equal,
+@@ -3255,3 +3256,15 @@ def test_timedelta_conversion(values, unit) -> None:
+     dims = ["time"] if isinstance(values, np.ndarray | pd.Index) else []
+     var = Variable(dims, values)
+     assert var.dtype == np.dtype(f"timedelta64[{unit}]")
++
++
++def test_explicitly_indexed_array_preserved() -> None:
++    """Test that methods using ._data preserve ExplicitlyIndexed arrays.
++
++    Regression test for methods that should use ._data instead of .data
++    to avoid loading lazy arrays into memory.
++    """
++    arr = IndexableArray(np.array([1, 2, 3]))
++    var = Variable(["x"], arr)
++    result = var.drop_encoding()
++    assert isinstance(result._data, indexing.ExplicitlyIndexed)

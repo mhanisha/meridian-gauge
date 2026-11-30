@@ -1,10 +1,16 @@
 {
   "task_id": "xarray-b3f5db3728",
-  "test_patch": "tests.patch",
+  "test_patch": "tasks/xarray/b3f5db3728/tests.patch",
   "hidden_tests": [
-    "xarray.tests.test_variable::test_explicitly_indexed_array_preserved"
+    "xarray/tests/test_variable.py::test_explicitly_indexed_array_preserved"
   ],
   "existing_tests_to_check": [
     "xarray/tests/test_variable.py"
-  ]
+  ],
+  "keep_passing": [
+    "xarray/tests/test_variable.py::TestVariable::test_attrs",
+    "xarray/tests/test_variable.py::TestVariable::test_properties"
+  ],
+  "usable": true,
+  "problems": []
 }
