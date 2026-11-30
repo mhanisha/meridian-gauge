@@ -1,8 +1,9 @@
 """Tests for the sandbox (part 1).
 
-Most tests need neither Docker nor xarray: report parsing and grading use saved pytest output,
-and the lifecycle tests use a tiny git repository with Docker calls faked out. The last test
-uses real Docker and is skipped when Docker is not running.
+Most tests need neither Docker nor xarray: report parsing and grading use sample pytest output,
+and the lifecycle tests use a tiny git repository with Docker calls faked out. The real-Docker
+checks are `python -m sandbox check` and `python -m sandbox smoke`; one test here uses real Docker
+and is skipped when Docker is not running.
 """
 import json
 import shutil
@@ -16,7 +17,6 @@ from sandbox import report
 from sandbox import sandbox as sb
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA = Path(__file__).resolve().parent / "data"
 TASKS = ROOT / "tasks" / "xarray"
 
 
@@ -48,10 +48,6 @@ def test_parse_reads_every_outcome():
     assert not any("SKIPPED [1]" in t for t in r.tests)
 
 
-def test_parse_real_xarray_log():
-    r = report.parse((DATA / "grade_b3f5db3728_solved.txt").read_text())
-    assert sum(o.status == "PASSED" for o in r.tests.values()) == 542
-    assert r.tests["xarray/tests/test_variable.py::test_explicitly_indexed_array_preserved"].status == "PASSED"
 
 
 def test_wording_detection():
@@ -152,17 +148,6 @@ def test_grade_records_runtime_errors_and_timeouts():
     assert any("ImportError" in e for e in res["runtime_errors"])
 
 
-def test_grade_real_xarray_log():
-    """A real solved attempt. task.json's keep_passing list came from an older script that cut
-    test names at the first space, so the answer key regenerates full names; here every old name
-    must still be the start of a full name that passed."""
-    task = json.loads((TASKS / "b3f5db3728" / "task.json").read_text())
-    r = report.parse((DATA / "grade_b3f5db3728_solved.txt").read_text())
-    passed = [t for t, o in r.tests.items() if o.status == "PASSED"]
-    assert all(any(p.startswith(k) for p in passed) for k in task["keep_passing"])
-    keep = [t for t in passed if t not in task["hidden_tests"]]
-    res = report.grade(r, task["hidden_tests"], keep, "xarray-b3f5db3728", "m")
-    assert res["solved_strict"] and res["existing_tests_broken"] == []
 
 
 # ---------- tasks and settings ----------

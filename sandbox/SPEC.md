@@ -13,7 +13,7 @@ runs them, writes `result.json`, and deletes the container and the copy.
 
 | | File | Format |
 | --- | --- | --- |
-| Reads | `tasks/<repo>/<id>/task.json` | `task_id`, `commit`, `parent`, `test_files` |
+| Reads | `tasks/<repo>/<id>/task.json` | `task_id`, `commit`, `parent`, `test_files`, and `hidden_tests` (used only as a cross-check) |
 | Reads | `tasks/<repo>/<id>/tests.patch` | the commit's test changes (the hidden tests) |
 | Writes | `answer_key.json` | `examples/answer_key.json` |
 | Writes | `patch.diff`, `grade.log`, `result.json` | `examples/result.json` |
